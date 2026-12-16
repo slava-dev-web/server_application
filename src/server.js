@@ -6,7 +6,6 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Connessione MongoDB Atlas con cache per Vercel Serverless
 let isConnected = false;
 
 const connectDB = async () => {
@@ -17,7 +16,6 @@ const connectDB = async () => {
   isConnected = true;
 };
 
-// Schema e Modello per la collection "elementi"
 const elementoSchema = new mongoose.Schema(
   {
     versionLog: String,
@@ -29,12 +27,10 @@ const elementoSchema = new mongoose.Schema(
 const Elemento =
   mongoose.models.Elemento || mongoose.model('Elemento', elementoSchema);
 
-// Rotta controllo stato server
 app.get('/', (req, res) => {
   res.status(200).send('Server Agency_lms operativo');
 });
 
-// Rotta dati versione e autore
 app.get('/api/version', async (req, res) => {
   try {
     await connectDB();
@@ -50,7 +46,6 @@ app.get('/api/version', async (req, res) => {
 
 module.exports = app;
 
-// Avvio locale se non su Vercel
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => console.log(`Server avviato sulla porta ${PORT}`));
