@@ -14,7 +14,10 @@ let cachedPromise = null;
 async function connectDB() {
   if (mongoose.connection.readyState === 1) return;
   if (!cachedPromise) {
-    cachedPromise = mongoose.connect(process.env.MONGO_URI).finally(() => {
+    // Specifica esplicitamente il database 'agency_lms'
+    cachedPromise = mongoose.connect(process.env.MONGO_URI, {
+      dbName: 'agency_lms',
+    }).finally(() => {
       cachedPromise = null;
     });
   }
@@ -34,16 +37,15 @@ app.get('/', (req, res) => {
   res.type('text/plain').send('Server avviato\nDatabase connesso con successo è online');
 });
 
-// ROTTA PER LEGGERE SOLO LA VERSIONE DELL'APP
+// Legge solo 'versionLog' dalla collection 'elementi' del database 'agency_lms'
 app.get('/api/version', async (req, res) => {
   try {
-    // Sostituisci 'app_info' con il nome della tua collezione su MongoDB Atlas
     const doc = await mongoose.connection.db
       .collection('elementi')
       .findOne({}, { projection: { _id: 0, versionLog: 1 } });
 
     if (!doc || !doc.versionLog) {
-      return res.status(404).json({ error: 'Versione non trovata' });
+      return res.status(404).json({ error: 'Versione non trovata nella collection elementi' });
     }
 
     res.json({ versionLog: doc.versionLog });
