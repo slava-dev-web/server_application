@@ -22,15 +22,17 @@ app.use(async (req, res, next) => {
     await connectDB();
     next();
   } catch (err) {
-    res.status(500).json({ message: 'Errore connessione database', error: err.message });
+    res.status(500).type('text/plain').send('Errore connessione database');
   }
 });
 
 app.get('/', (req, res) => {
-  res.json({ status: 'Server online su Vercel!' });
-});
+  const dbStatus = mongoose.connection.readyState === 1 
+    ? 'Database connesso con successo è online' 
+    : 'Database non connesso';
 
-// Qui aggiungerai le tue rotte (/api/register, /api/login, ecc.)
+  res.type('text/plain').send(`Server avviato\n${dbStatus}`);
+});
 
 if (process.env.NODE_ENV !== 'production') {
   const PORT = process.env.PORT || 3000;
