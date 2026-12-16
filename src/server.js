@@ -35,6 +35,9 @@ app.use(async (req, res, next) => {
 
 app.get('/', (req, res) => {
   res.type('text/plain').send('Server avviato\nDatabase connesso con successo è online');
+  res.type('text/plain').send('Il server online non da nessuna possibilità di leggere - modificare alcun elemento nell`ispeziona del browser utilizzato.');
+  res.type('text/plain').send('Server solo in fare TEST per applicazioni native');
+
 });
 
 // Legge solo 'versionLog' dalla collection 'elementi' del database 'agency_lms'
