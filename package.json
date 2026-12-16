@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node ../../src/server.js",
-    "deploy": "git add . && git commit -m \"update_3\" && git push"
+    "deploy": "git add . && git commit -m \"update_4\" && git push"
   },
   "keywords": [],
   "author": "",
