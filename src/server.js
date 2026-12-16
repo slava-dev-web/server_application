@@ -34,7 +34,7 @@ app.use(async (req, res, next) => {
 });
 
 app.get('/', (req, res) => {
-  res.type('text/plain').send('Server avviato\nDatabase connesso con successo è online \n Il server online non da nessuna possibilità di leggere - modificare alcun elemento nell`ispeziona del browser utilizzato. \n Server solo in fare TEST per applicazioni native');
+  res.type('text/plain').send('Server avviato\nDatabase connesso con successo è online \n Il server online non da` nessuna possibilità di leggere o modificarne nessun elemento nell`ispeziona del browser utilizzato. \n Inoltre il Server web serve solo per fare TEST per applicazioni native');
 });
 
 // Legge solo 'versionLog' dalla collection 'elementi' del database 'agency_lms'
