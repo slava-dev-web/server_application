@@ -9,29 +9,36 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-let isConnected = false;
+let cachedPromise = null;
+
 async function connectDB() {
-  if (isConnected) return;
-  await mongoose.connect(process.env.MONGO_URI);
-  isConnected = true;
-  console.log('✅ Connesso a MongoDB Atlas');
+  // Se è già connesso (readyState === 1), esci subito
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
+
+  // Se c'è già una connessione in corso, attendi quella invece di aprirne una nuova
+  if (!cachedPromise) {
+    cachedPromise = mongoose.connect(process.env.MONGO_URI).finally(() => {
+      cachedPromise = null;
+    });
+  }
+
+  await cachedPromise;
 }
 
+// Aspetta che la connessione sia davvero completata prima di rispondere a qualsiasi rotta
 app.use(async (req, res, next) => {
   try {
     await connectDB();
     next();
   } catch (err) {
-    res.status(500).type('text/plain').send('Errore connessione database');
+    res.status(500).type('text/plain').send(`Server avviato\nErrore connessione database: ${err.message}`);
   }
 });
 
 app.get('/', (req, res) => {
-  const dbStatus = mongoose.connection.readyState === 1 
-    ? 'Database connesso con successo è online' 
-    : 'Database non connesso';
-
-  res.type('text/plain').send(`Server avviato\n${dbStatus}`);
+  res.type('text/plain').send('Server avviato\nDatabase connesso con successo è online');
 });
 
 if (process.env.NODE_ENV !== 'production') {
