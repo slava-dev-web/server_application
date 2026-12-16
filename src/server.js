@@ -42,13 +42,13 @@ app.get('/api/version', async (req, res) => {
   try {
     const doc = await mongoose.connection.db
       .collection('elementi')
-      .findOne({}, { projection: { _id: 0, versionLog: 1 } });
+      .findOne({}, { projection: { _id: 0, versionLog: 1, Created } });
 
-    if (!doc || !doc.versionLog) {
-      return res.status(404).json({ error: 'Versione non trovata nella collection elementi' });
+    if (!doc || !doc.versionLog || !doc.Created) {
+      return res.status(404).json({ error: 'Versione e autore non trovato nella collection elementi' });
     }
 
-    res.json({ versionLog: doc.versionLog });
+    res.json({ versionLog: doc.versionLog, Created: doc.Created });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
