@@ -24,6 +24,14 @@ const elementoSchema = new mongoose.Schema(
   { collection: 'elementi', strict: false }
 );
 
+const noteSchema = new mongoose.Schema(
+  {
+    category: String,
+    description: String,
+  },
+  { collection: 'notes', strict: false }
+);
+
 const Elemento =
   mongoose.models.Elemento || mongoose.model('Elemento', elementoSchema);
 
@@ -41,6 +49,22 @@ app.get('/api/version', async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ error: 'Errore nel recupero dati dal database' });
+  }
+});
+
+app.post('/api/note', async (req, res) => {
+
+    const { category, description } = req.body;
+
+  try {
+    const newNotes = new noteSchema({category, description});
+    await newNotes.save();
+
+    res.status(201).json(newNotes, {message: "Nota è stata creata con successo!!"});
+
+  } catch (error) {
+     console.error(error);
+     res.status(500).json({ error: "Errore del server" });
   }
 });
 
