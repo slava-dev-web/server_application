@@ -24,16 +24,34 @@ const elementoSchema = new mongoose.Schema(
   { collection: 'elementi', strict: false }
 );
 
+const CATEGORIE_VALIDE = ['Nota', 'Corso', 'Urgente'];
+
 const noteSchema = new mongoose.Schema(
   {
-    category: String,
-    description: String,
+    category: {
+      type: String,
+      enum: {
+        values: CATEGORIE_VALIDE,
+        message: 'Categoria non valida. Valori ammessi: Nota, Corso, Urgente',
+      },
+      required: [true, 'La categoria è obbligatoria'],
+      default: 'Nota',
+    },
+    description: {
+      type: String,
+      required: [true, 'La descrizione è obbligatoria'],
+      trim: true,
+      maxlength: [140, 'La descrizione può avere massimo 140 caratteri'],
+    },
   },
-  { collection: 'notes', strict: false }
+  { collection: 'notes', timestamps: true }
 );
 
 const Elemento =
   mongoose.models.Elemento || mongoose.model('Elemento', elementoSchema);
+
+const Note =
+  mongoose.models.Note || mongoose.model('Note', noteSchema);
 
 app.get('/', (req, res) => {
   res.status(200).send('Server Agency_lms operativo');
@@ -52,19 +70,44 @@ app.get('/api/version', async (req, res) => {
   }
 });
 
-app.post('/api/note', async (req, res) => {
+// Recupera tutte le note salvate (dalla più recente)
+app.get('/api/note', async (req, res) => {
+  try {
+    await connectDB();
+    const notes = await Note.find({}).sort({ createdAt: -1 }).lean();
+    res.status(200).json(notes);
+  } catch (error) {
+    res.status(500).json({ error: 'Errore nel recupero note' });
+  }
+});
 
+// Crea una nuova nota validando category (enum) e description
+app.post('/api/note', async (req, res) => {
+  try {
+    await connectDB();
     const { category, description } = req.body;
 
-  try {
-    const newNotes = new noteSchema({category, description});
-    await newNotes.save();
+    if (!description || !description.trim()) {
+      return res.status(400).json({ error: 'La descrizione è obbligatoria' });
+    }
 
-    res.status(201).json(newNotes, {message: "Nota è stata creata con successo!!"});
+    if (!CATEGORIE_VALIDE.includes(category)) {
+      return res.status(400).json({
+        error: `Categoria non valida. Usa una tra: ${CATEGORIE_VALIDE.join(', ')}`,
+      });
+    }
 
+    const nuovaNota = await Note.create({
+      category,
+      description: description.trim(),
+    });
+
+    res.status(201).json(nuovaNota);
   } catch (error) {
-     console.error(error);
-     res.status(500).json({ error: "Errore del server" });
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Errore nel salvataggio della nota' });
   }
 });
 
