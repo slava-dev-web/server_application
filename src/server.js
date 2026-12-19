@@ -158,9 +158,9 @@ app.get('/', (req, res) => {
       letter-spacing: 0.4px;
       padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.14);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      color: #cbd5e1;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
     }
     .download-btn {
       display: inline-flex;
@@ -394,33 +394,22 @@ app.get('/', (req, res) => {
     <div class="section">
       <div class="section-head">
         <h2>Download Android</h2>
-        <span class="status-pill">Non disponibile</span>
+        <span class="status-pill">Disponibile</span>
       </div>
       <p>
-        La nuova build APK verrà distribuita tramite <strong>GitHub Releases</strong>. Il download è momentaneamente bloccato.
+        Scarica l'ultima build APK direttamente tramite <strong>GitHub Releases</strong>.
       </p>
 
-      <button
-        type="button"
-        class="download-btn"
-        disabled
-        aria-disabled="true"
-      >
-        Download APK temporaneamente bloccato
-      </button>
-
-      <!-- Quando la release sarà pronta, sostituisci il <button> qui sopra con:
       <a
         class="download-btn"
-        href="https://github.com/slava-dev-web/NOME_REPO/releases/latest"
+        href="https://github.com/slava-dev-web/server_application/releases/tag/1.5.0"
         target="_blank"
         rel="noopener noreferrer"
       >
-        Scarica ultima versione (.apk)
+        Scarica v1.5.0 (.apk)
       </a>
-      -->
 
-      <p class="download-note">Nuova release in preparazione.</p>
+      <p class="download-note">Versione 1.5.0 · Distribuito via GitHub Releases</p>
     </div>
 
     <div class="section disclaimer">
