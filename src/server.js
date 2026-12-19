@@ -140,27 +140,53 @@ app.get('/', (req, res) => {
       font-size: clamp(13px, 2.8vw, 13.5px);
       color: #94a3b8;
     }
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .platform-box {
+      display: flex;
+      flex-direction: column;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+    }
     .section-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       flex-wrap: wrap;
     }
-    .section-head h2 {
-      margin-bottom: 0;
+    .platform-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
     }
     .status-pill {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.4px;
-      padding: 3px 9px;
+      padding: 3px 8px;
       border-radius: 999px;
       background: rgba(16, 185, 129, 0.14);
       border: 1px solid rgba(16, 185, 129, 0.4);
       color: #34d399;
+      white-space: nowrap;
+    }
+    .status-pill.pending {
+      background: rgba(148, 163, 184, 0.14);
+      border-color: rgba(148, 163, 184, 0.35);
+      color: #cbd5e1;
+    }
+    .platform-box p {
+      font-size: 12.5px;
+      color: #94a3b8;
+      flex: 1;
     }
     .download-btn {
       display: inline-flex;
@@ -169,13 +195,13 @@ app.get('/', (req, res) => {
       gap: 8px;
       width: 100%;
       margin-top: 12px;
-      padding: 12px 18px;
-      border-radius: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
       border: none;
       background: #38bdf8;
       color: #0f172a;
       font-family: inherit;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       text-decoration: none;
       cursor: pointer;
@@ -195,7 +221,7 @@ app.get('/', (req, res) => {
     }
     .download-note {
       margin-top: 8px;
-      font-size: 12px;
+      font-size: 11.5px;
       color: #64748b;
       text-align: center;
     }
@@ -316,7 +342,7 @@ app.get('/', (req, res) => {
       margin-top: clamp(16px, 4vw, 22px);
     }
 
-    /* Mobile: impila avatar e testo centrati */
+    /* Mobile: impila avatar, download e testo */
     @media (max-width: 520px) {
       .profile {
         flex-direction: column;
@@ -328,6 +354,9 @@ app.get('/', (req, res) => {
       }
       .tags {
         justify-content: center;
+      }
+      .download-grid {
+        grid-template-columns: 1fr;
       }
       .endpoints li {
         flex-direction: column;
@@ -392,24 +421,59 @@ app.get('/', (req, res) => {
     </div>
 
     <div class="section">
-      <div class="section-head">
-        <h2>Download Android</h2>
-        <span class="status-pill">Disponibile</span>
+      <h2>Download App</h2>
+      <div class="download-grid">
+        <!-- ANDROID -->
+        <div class="platform-box">
+          <div class="section-head">
+            <span class="platform-title">Android</span>
+            <span class="status-pill">Disponibile</span>
+          </div>
+          <p>
+            Scarica l'ultima build APK direttamente tramite <strong>GitHub Releases</strong>.
+          </p>
+          <a
+            class="download-btn"
+            href="https://github.com/slava-dev-web/server_application/releases/tag/1.5.0"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Scarica v1.5.0 (.apk)
+          </a>
+          <p class="download-note">Distribuito via GitHub Releases</p>
+        </div>
+
+        <!-- iOS -->
+        <div class="platform-box">
+          <div class="section-head">
+            <span class="platform-title">iOS</span>
+            <span class="status-pill pending">In studio</span>
+          </div>
+          <p>
+            Versione per iPhone/iPad in fase di valutazione (<strong>PWA</strong>, <strong>Expo Go</strong> o <strong>TestFlight</strong>).
+          </p>
+          <button
+            type="button"
+            class="download-btn"
+            disabled
+            aria-disabled="true"
+          >
+            Non ancora disponibile
+          </button>
+
+          <!-- Quando la versione iOS sarà pronta, sostituisci il <button> sopra con uno di questi:
+          <a
+            class="download-btn"
+            href="https://URL-PWA-O-TESTFLIGHT"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Apri su iOS
+          </a>
+          -->
+          <p class="download-note">Richiede PWA o Apple Developer</p>
+        </div>
       </div>
-      <p>
-        Scarica l'ultima build APK direttamente tramite <strong>GitHub Releases</strong>.
-      </p>
-
-      <a
-        class="download-btn"
-        href="https://github.com/slava-dev-web/server_application/releases/tag/1.5.0"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Scarica v1.5.0 (.apk)
-      </a>
-
-      <p class="download-note">Versione 1.5.0 · Distribuito via GitHub Releases</p>
     </div>
 
     <div class="section disclaimer">
