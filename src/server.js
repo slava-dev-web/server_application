@@ -53,7 +53,6 @@ const Elemento =
 const Note =
   mongoose.models.Note || mongoose.model('Note', noteSchema);
 
-// Pagina dedicata a Trello Clone con profilo autore e disclaimer legale/copyright
 app.get('/', (req, res) => {
   res.status(200).send(`<!DOCTYPE html>
 <html lang="it">
@@ -63,25 +62,30 @@ app.get('/', (req, res) => {
   <title>Trello Clone — Progetto Personale & API</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: #0f172a;
       color: #f1f5f9;
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: clamp(14px, 4vw, 32px);
       line-height: 1.6;
     }
     .card {
-      max-width: 620px;
+      max-width: 640px;
       width: 100%;
       background: #1e293b;
       border: 1px solid #334155;
-      border-radius: 20px;
-      padding: 36px 32px;
+      border-radius: clamp(16px, 3vw, 22px);
+      padding: clamp(20px, 5vw, 38px) clamp(18px, 4.5vw, 34px);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      overflow-wrap: break-word;
     }
     .badge {
       display: inline-flex;
@@ -90,11 +94,11 @@ app.get('/', (req, res) => {
       background: rgba(16, 185, 129, 0.14);
       border: 1px solid rgba(16, 185, 129, 0.4);
       color: #34d399;
-      font-size: 12px;
+      font-size: clamp(10.5px, 2.5vw, 12px);
       font-weight: 700;
       padding: 5px 12px;
       border-radius: 999px;
-      margin-bottom: 18px;
+      margin-bottom: clamp(14px, 3vw, 18px);
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
@@ -103,27 +107,29 @@ app.get('/', (req, res) => {
       height: 8px;
       border-radius: 50%;
       background: #10b981;
+      flex-shrink: 0;
     }
     h1 {
-      font-size: 28px;
+      font-size: clamp(22px, 5.5vw, 30px);
       font-weight: 800;
       color: #f8fafc;
       margin-bottom: 8px;
+      line-height: 1.25;
     }
     .subtitle {
-      font-size: 15px;
+      font-size: clamp(13.5px, 3vw, 15px);
       color: #94a3b8;
-      margin-bottom: 24px;
+      margin-bottom: clamp(18px, 4vw, 24px);
     }
     .section {
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 14px;
-      padding: 18px 20px;
-      margin-bottom: 16px;
+      padding: clamp(14px, 3.5vw, 20px);
+      margin-bottom: clamp(12px, 3vw, 16px);
     }
     .section h2 {
-      font-size: 13px;
+      font-size: clamp(11.5px, 2.5vw, 13px);
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.6px;
@@ -131,7 +137,7 @@ app.get('/', (req, res) => {
       margin-bottom: 10px;
     }
     .section p {
-      font-size: 13.5px;
+      font-size: clamp(13px, 2.8vw, 13.5px);
       color: #94a3b8;
     }
     .profile {
@@ -141,8 +147,8 @@ app.get('/', (req, res) => {
     }
     .avatar-wrap {
       position: relative;
-      width: 68px;
-      height: 68px;
+      width: clamp(60px, 14vw, 72px);
+      height: clamp(60px, 14vw, 72px);
       flex-shrink: 0;
       border-radius: 50%;
       overflow: hidden;
@@ -154,6 +160,7 @@ app.get('/', (req, res) => {
       font-size: 20px;
       font-weight: 800;
       color: #fff;
+      text-decoration: none;
     }
     .avatar-wrap img {
       position: absolute;
@@ -162,16 +169,25 @@ app.get('/', (req, res) => {
       height: 100%;
       object-fit: cover;
     }
+    .profile-info {
+      min-width: 0;
+      flex: 1;
+    }
     .profile-name {
-      font-size: 15.5px;
+      font-size: clamp(14.5px, 3.2vw, 16px);
       font-weight: 700;
       color: #f8fafc;
-      margin-bottom: 2px;
+      margin-bottom: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 6px;
     }
     .profile-link {
       color: #38bdf8;
       text-decoration: none;
       font-weight: 600;
+      word-break: break-word;
     }
     .profile-link:hover {
       text-decoration: underline;
@@ -190,6 +206,7 @@ app.get('/', (req, res) => {
       border: 1px solid #334155;
       padding: 3px 9px;
       border-radius: 999px;
+      white-space: nowrap;
     }
     .disclaimer {
       border-color: rgba(245, 158, 11, 0.35);
@@ -201,24 +218,76 @@ app.get('/', (req, res) => {
     .endpoints {
       list-style: none;
       margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
     .endpoints li {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12.5px;
+      font-size: clamp(11.5px, 2.7vw, 12.5px);
       color: #e2e8f0;
-      padding: 4px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
     }
     .method {
       display: inline-block;
-      min-width: 44px;
+      min-width: 38px;
       font-weight: 700;
       color: #38bdf8;
     }
+    .endpoint-path {
+      color: #f8fafc;
+      font-weight: 600;
+      word-break: break-all;
+    }
+    .endpoint-desc {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #94a3b8;
+      font-size: 12px;
+    }
     footer {
       text-align: center;
-      font-size: 12px;
+      font-size: clamp(11px, 2.5vw, 12px);
       color: #64748b;
-      margin-top: 22px;
+      margin-top: clamp(16px, 4vw, 22px);
+    }
+
+    /* Mobile: impila avatar e testo centrati */
+    @media (max-width: 520px) {
+      .profile {
+        flex-direction: column;
+        text-align: center;
+        gap: 12px;
+      }
+      .profile-name {
+        justify-content: center;
+      }
+      .tags {
+        justify-content: center;
+      }
+      .endpoints li {
+        flex-direction: column;
+        gap: 2px;
+      }
+    }
+
+    /* Schermi molto piccoli (<= 360px) */
+    @media (max-width: 360px) {
+      .card {
+        padding: 16px 14px;
+      }
+      .section {
+        padding: 12px;
+      }
+      .tag {
+        font-size: 11px;
+        padding: 2px 8px;
+      }
     }
   </style>
 </head>
@@ -241,9 +310,13 @@ app.get('/', (req, res) => {
             onerror="this.style.display='none'"
           />
         </a>
-        <div>
+        <div class="profile-info">
           <div class="profile-name">
-            Slava · <a class="profile-link" href="https://github.com/slava-dev-web" target="_blank" rel="noopener noreferrer">GitHub</a> · <a class="profile-link" href="https://www.instagram.com/slava_webdev/" target="_blank" rel="noopener noreferrer">@slava_webdev</a>
+            <span>Slava</span>
+            <span>·</span>
+            <a class="profile-link" href="https://github.com/slava-dev-web" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <span>·</span>
+            <a class="profile-link" href="https://www.instagram.com/slava_webdev/" target="_blank" rel="noopener noreferrer">@slava_webdev</a>
           </div>
           <p>
             Studio <strong>Informatica all'università</strong> e mi appassiona sviluppare app mobile, siti web e backend da zero, sperimentando nuove tecnologie ogni giorno.
@@ -271,8 +344,14 @@ app.get('/', (req, res) => {
     <div class="section">
       <h2>Endpoint disponibili</h2>
       <ul class="endpoints">
-        <li><span class="method">GET</span> /api/version — Stato versione app</li>
-        <li><span class="method">GET</span> /api/note — Recupera le note salvate</li>
+        <li>
+          <div><span class="method">GET</span> <span class="endpoint-path">/api/version</span></div>
+          <span class="endpoint-desc">Stato versione app</span>
+        </li>
+        <li>
+          <div><span class="method">GET</span> <span class="endpoint-path">/api/note</span></div>
+          <span class="endpoint-desc">Recupera le note salvate</span>
+        </li>
       </ul>
     </div>
 
@@ -297,7 +376,6 @@ app.get('/api/version', async (req, res) => {
   }
 });
 
-// Recupera tutte le note salvate (dalla più recente)
 app.get('/api/note', async (req, res) => {
   try {
     await connectDB();
