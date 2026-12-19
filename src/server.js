@@ -53,7 +53,7 @@ const Elemento =
 const Note =
   mongoose.models.Note || mongoose.model('Note', noteSchema);
 
-// Pagina dedicata a Trello Clone con disclaimer legale/copyright
+// Pagina dedicata a Trello Clone con profilo autore e disclaimer legale/copyright
 app.get('/', (req, res) => {
   res.status(200).send(`<!DOCTYPE html>
 <html lang="it">
@@ -128,11 +128,68 @@ app.get('/', (req, res) => {
       text-transform: uppercase;
       letter-spacing: 0.6px;
       color: #cbd5e1;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .section p {
       font-size: 13.5px;
       color: #94a3b8;
+    }
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .avatar-wrap {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      overflow: hidden;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      border: 2px solid #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .avatar-wrap img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .profile-name {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 2px;
+    }
+    .profile-link {
+      color: #38bdf8;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .profile-link:hover {
+      text-decoration: underline;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 3px 9px;
+      border-radius: 999px;
     }
     .disclaimer {
       border-color: rgba(245, 158, 11, 0.35);
@@ -157,7 +214,6 @@ app.get('/', (req, res) => {
       font-weight: 700;
       color: #38bdf8;
     }
-    .method.post { color: #34d399; }
     footer {
       text-align: center;
       font-size: 12px;
@@ -173,6 +229,35 @@ app.get('/', (req, res) => {
     <p class="subtitle">
       Server API dedicato all'app mobile <strong>Trello Clone</strong>, sviluppato esclusivamente a scopo personale, educativo e dimostrativo.
     </p>
+
+    <div class="section">
+      <h2>Chi sono</h2>
+      <div class="profile">
+        <a href="https://github.com/slava-dev-web" target="_blank" rel="noopener noreferrer" class="avatar-wrap">
+          <span>SW</span>
+          <img
+            src="https://github.com/slava-dev-web.png"
+            alt="Foto profilo GitHub di slava-dev-web"
+            onerror="this.style.display='none'"
+          />
+        </a>
+        <div>
+          <div class="profile-name">
+            Slava · <a class="profile-link" href="https://github.com/slava-dev-web" target="_blank" rel="noopener noreferrer">GitHub</a> · <a class="profile-link" href="https://www.instagram.com/slava_webdev/" target="_blank" rel="noopener noreferrer">@slava_webdev</a>
+          </div>
+          <p>
+            Studio <strong>Informatica all'università</strong> e mi appassiona sviluppare app mobile, siti web e backend da zero, sperimentando nuove tecnologie ogni giorno.
+          </p>
+          <div class="tags">
+            <span class="tag">Informatica</span>
+            <span class="tag">Web Dev</span>
+            <span class="tag">React Native</span>
+            <span class="tag">Node.js</span>
+            <span class="tag">MongoDB</span>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div class="section disclaimer">
       <h2>Avviso Legale & Copyright</h2>
@@ -192,7 +277,7 @@ app.get('/', (req, res) => {
     </div>
 
     <footer>
-      © ${new Date().getFullYear()} Trello Clone (Progetto Didattico) · Nessun fine commerciale
+      © ${new Date().getFullYear()} Trello Clone · Creato da @slava_webdev (Progetto Didattico)
     </footer>
   </main>
 </body>
@@ -220,36 +305,6 @@ app.get('/api/note', async (req, res) => {
     res.status(200).json(notes);
   } catch (error) {
     res.status(500).json({ error: 'Errore nel recupero note' });
-  }
-});
-
-// Crea una nuova nota validando category (enum) e description
-app.post('/api/note', async (req, res) => {
-  try {
-    await connectDB();
-    const { category, description } = req.body;
-
-    if (!description || !description.trim()) {
-      return res.status(400).json({ error: 'La descrizione è obbligatoria' });
-    }
-
-    if (!CATEGORIE_VALIDE.includes(category)) {
-      return res.status(400).json({
-        error: `Categoria non valida. Usa una tra: ${CATEGORIE_VALIDE.join(', ')}`,
-      });
-    }
-
-    const nuovaNota = await Note.create({
-      category,
-      description: description.trim(),
-    });
-
-    res.status(201).json(nuovaNota);
-  } catch (error) {
-    if (error.name === 'ValidationError') {
-      return res.status(400).json({ error: error.message });
-    }
-    res.status(500).json({ error: 'Errore nel salvataggio della nota' });
   }
 });
 
