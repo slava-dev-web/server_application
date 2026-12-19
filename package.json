@@ -1,11 +1,15 @@
 {
   "name": "server",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "description": "",
   "main": "server.js",
   "scripts": {
     "start": "node ../../src/server.js",
-    "deploy": "git add . && git commit -m \"update_5\" && git push"
+    "status": "git status",
+    "pull": "git pull --rebase origin main",
+    "deploy": "git add . && git commit -m \"update_5\" && git push origin main",
+    "deploy:sync": "git add . && git commit -m \"update_5\" && git pull --rebase origin main && git push origin main",
+    "deploy:force": "git push --force-with-lease origin main"
   },
   "keywords": [],
   "author": "",
