@@ -140,6 +140,65 @@ app.get('/', (req, res) => {
       font-size: clamp(13px, 2.8vw, 13.5px);
       color: #94a3b8;
     }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .section-head h2 {
+      margin-bottom: 0;
+    }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #cbd5e1;
+    }
+    .download-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: none;
+      background: #38bdf8;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .download-btn:hover {
+      opacity: 0.9;
+    }
+    .download-btn:disabled,
+    .download-btn[aria-disabled="true"] {
+      background: #334155;
+      color: #94a3b8;
+      border: 1px solid #475569;
+      cursor: not-allowed;
+      pointer-events: none;
+      opacity: 0.8;
+    }
+    .download-note {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+    }
     .profile {
       display: flex;
       align-items: center;
@@ -330,6 +389,38 @@ app.get('/', (req, res) => {
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>Download Android</h2>
+        <span class="status-pill">Non disponibile</span>
+      </div>
+      <p>
+        La nuova build APK verrà distribuita tramite <strong>GitHub Releases</strong>. Il download è momentaneamente bloccato.
+      </p>
+
+      <button
+        type="button"
+        class="download-btn"
+        disabled
+        aria-disabled="true"
+      >
+        Download APK temporaneamente bloccato
+      </button>
+
+      <!-- Quando la release sarà pronta, sostituisci il <button> qui sopra con:
+      <a
+        class="download-btn"
+        href="https://github.com/slava-dev-web/NOME_REPO/releases/latest"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Scarica ultima versione (.apk)
+      </a>
+      -->
+
+      <p class="download-note">Nuova release in preparazione.</p>
     </div>
 
     <div class="section disclaimer">
