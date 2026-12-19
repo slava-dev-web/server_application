@@ -188,7 +188,6 @@ app.get('/', (req, res) => {
       <ul class="endpoints">
         <li><span class="method">GET</span> /api/version — Stato versione app</li>
         <li><span class="method">GET</span> /api/note — Recupera le note salvate</li>
-        <li><span class="method post">POST</span> /api/note — Crea una nuova nota</li>
       </ul>
     </div>
 
