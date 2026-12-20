@@ -6,8 +6,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Data di scadenza download (15 giorni da oggi, ora italiana)
-// Modifica questa data quando pubblichi una nuova build
+
 const DOWNLOAD_EXPIRES_AT = new Date('2027-01-04T23:59:59+01:00').getTime();
 const ANDROID_APK_URL =
   'https://github.com/slava-dev-web/server_application/releases/tag/1.5.0';
