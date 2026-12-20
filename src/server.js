@@ -485,20 +485,6 @@ app.get('/', (req, res) => {
       </p>
     </div>
 
-    <div class="section">
-      <h2>Endpoint disponibili</h2>
-      <ul class="endpoints">
-        <li>
-          <div><span class="method">GET</span> <span class="endpoint-path">/api/version</span></div>
-          <span class="endpoint-desc">Stato versione app</span>
-        </li>
-        <li>
-          <div><span class="method">GET</span> <span class="endpoint-path">/api/note</span></div>
-          <span class="endpoint-desc">Recupera le note salvate</span>
-        </li>
-      </ul>
-    </div>
-
     <footer>
       © ${new Date().getFullYear()} Trello Clone · Creato da @slava_webdev (Progetto Didattico)
     </footer>
