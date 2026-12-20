@@ -450,7 +450,7 @@ app.get('/', (req, res) => {
             <span class="status-pill pending">In studio</span>
           </div>
           <p>
-            Versione per iPhone/iPad in fase di valutazione (<strong>PWA</strong>, <strong>Expo Go</strong> o <strong>TestFlight</strong>).
+            Versione per iPhone/iPad in fase di sviluppo 
           </p>
           <button
             type="button"
@@ -458,7 +458,7 @@ app.get('/', (req, res) => {
             disabled
             aria-disabled="true"
           >
-            Non ancora disponibile
+            Non disponibile
           </button>
 
           <!-- Quando la versione iOS sarà pronta, sostituisci il <button> sopra con uno di questi:
@@ -471,7 +471,6 @@ app.get('/', (req, res) => {
             Apri su iOS
           </a>
           -->
-          <p class="download-note">Richiede PWA o Apple Developer</p>
         </div>
       </div>
     </div>
