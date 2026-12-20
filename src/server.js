@@ -6,6 +6,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Data di scadenza download (15 giorni da oggi, ora italiana)
+// Modifica questa data quando pubblichi una nuova build
+const DOWNLOAD_EXPIRES_AT = new Date('2027-01-04T23:59:59+01:00').getTime();
+const ANDROID_APK_URL =
+  'https://github.com/slava-dev-web/server_application/releases/tag/1.5.0';
+
 let isConnected = false;
 
 const connectDB = async () => {
@@ -54,6 +60,8 @@ const Note =
   mongoose.models.Note || mongoose.model('Note', noteSchema);
 
 app.get('/', (req, res) => {
+  const scaduto = Date.now() >= DOWNLOAD_EXPIRES_AT;
+
   res.status(200).send(`<!DOCTYPE html>
 <html lang="it">
 <head>
@@ -183,10 +191,32 @@ app.get('/', (req, res) => {
       border-color: rgba(148, 163, 184, 0.35);
       color: #cbd5e1;
     }
+    .status-pill.expired {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #f87171;
+    }
     .platform-box p {
       font-size: 12.5px;
       color: #94a3b8;
       flex: 1;
+    }
+    .countdown-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      font-size: 12px;
+      color: #bae6fd;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    .countdown-box.expired {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
     }
     .download-btn {
       display: inline-flex;
@@ -211,13 +241,14 @@ app.get('/', (req, res) => {
       opacity: 0.9;
     }
     .download-btn:disabled,
-    .download-btn[aria-disabled="true"] {
+    .download-btn[aria-disabled="true"],
+    .download-btn.disabled {
       background: #334155;
       color: #94a3b8;
       border: 1px solid #475569;
       cursor: not-allowed;
       pointer-events: none;
-      opacity: 0.8;
+      opacity: 0.85;
     }
     .download-note {
       margin-top: 8px;
@@ -300,41 +331,6 @@ app.get('/', (req, res) => {
     .disclaimer h2 {
       color: #fbbf24;
     }
-    .endpoints {
-      list-style: none;
-      margin-top: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .endpoints li {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: clamp(11.5px, 2.7vw, 12.5px);
-      color: #e2e8f0;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 4px 8px;
-      padding: 6px 8px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.03);
-    }
-    .method {
-      display: inline-block;
-      min-width: 38px;
-      font-weight: 700;
-      color: #38bdf8;
-    }
-    .endpoint-path {
-      color: #f8fafc;
-      font-weight: 600;
-      word-break: break-all;
-    }
-    .endpoint-desc {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #94a3b8;
-      font-size: 12px;
-    }
     footer {
       text-align: center;
       font-size: clamp(11px, 2.5vw, 12px);
@@ -342,7 +338,6 @@ app.get('/', (req, res) => {
       margin-top: clamp(16px, 4vw, 22px);
     }
 
-    /* Mobile: impila avatar, download e testo */
     @media (max-width: 520px) {
       .profile {
         flex-direction: column;
@@ -358,13 +353,8 @@ app.get('/', (req, res) => {
       .download-grid {
         grid-template-columns: 1fr;
       }
-      .endpoints li {
-        flex-direction: column;
-        gap: 2px;
-      }
     }
 
-    /* Schermi molto piccoli (<= 360px) */
     @media (max-width: 360px) {
       .card {
         padding: 16px 14px;
@@ -427,19 +417,24 @@ app.get('/', (req, res) => {
         <div class="platform-box">
           <div class="section-head">
             <span class="platform-title">Android</span>
-            <span class="status-pill">Disponibile</span>
+            <span id="android-status" class="status-pill ${scaduto ? 'expired' : ''}">
+              ${scaduto ? 'Scaduto' : 'Disponibile'}
+            </span>
           </div>
           <p>
             Scarica l'ultima build APK direttamente tramite <strong>GitHub Releases</strong>.
           </p>
-          <a
-            class="download-btn"
-            href="https://github.com/slava-dev-web/server_application/releases/tag/1.5.0"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Scarica v1.5.0 (.apk)
-          </a>
+
+          <div id="android-countdown" class="countdown-box ${scaduto ? 'expired' : ''}">
+            ${scaduto ? 'Link di download scaduto' : 'Calcolo tempo rimanente...'}
+          </div>
+
+          ${
+            scaduto
+              ? `<button id="android-btn" type="button" class="download-btn" disabled aria-disabled="true">Download non più disponibile</button>`
+              : `<a id="android-btn" class="download-btn" href="${ANDROID_APK_URL}" target="_blank" rel="noopener noreferrer">Scarica v1.5.0 (.apk)</a>`
+          }
+
           <p class="download-note">Distribuito via GitHub Releases</p>
         </div>
 
@@ -450,7 +445,7 @@ app.get('/', (req, res) => {
             <span class="status-pill pending">In studio</span>
           </div>
           <p>
-            Versione per iPhone/iPad in fase di sviluppo 
+            Versione per iPhone/iPad in fase di sviluppo
           </p>
           <button
             type="button"
@@ -460,17 +455,6 @@ app.get('/', (req, res) => {
           >
             Non disponibile
           </button>
-
-          <!-- Quando la versione iOS sarà pronta, sostituisci il <button> sopra con uno di questi:
-          <a
-            class="download-btn"
-            href="https://URL-PWA-O-TESTFLIGHT"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Apri su iOS
-          </a>
-          -->
         </div>
       </div>
     </div>
@@ -488,6 +472,72 @@ app.get('/', (req, res) => {
       © ${new Date().getFullYear()} Trello Clone · Creato da @slava_webdev (Progetto Didattico)
     </footer>
   </main>
+
+  <script>
+    (function () {
+      const expiresAt = ${DOWNLOAD_EXPIRES_AT};
+      const countdownEl = document.getElementById('android-countdown');
+      const statusEl = document.getElementById('android-status');
+
+      function pad(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function bloccaDownload() {
+        if (countdownEl) {
+          countdownEl.textContent = 'Link di download scaduto';
+          countdownEl.classList.add('expired');
+        }
+        if (statusEl) {
+          statusEl.textContent = 'Scaduto';
+          statusEl.classList.add('expired');
+        }
+        const btn = document.getElementById('android-btn');
+        if (btn) {
+          if (btn.tagName === 'A') {
+            const disabledBtn = document.createElement('button');
+            disabledBtn.id = 'android-btn';
+            disabledBtn.type = 'button';
+            disabledBtn.className = 'download-btn';
+            disabledBtn.disabled = true;
+            disabledBtn.setAttribute('aria-disabled', 'true');
+            disabledBtn.textContent = 'Download non più disponibile';
+            btn.replaceWith(disabledBtn);
+          } else {
+            btn.disabled = true;
+            btn.setAttribute('aria-disabled', 'true');
+            btn.textContent = 'Download non più disponibile';
+          }
+        }
+      }
+
+      function aggiornaCountdown() {
+        const diff = expiresAt - Date.now();
+        if (diff <= 0) {
+          bloccaDownload();
+          if (timer) clearInterval(timer);
+          return;
+        }
+
+        const giorni = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const ore = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minuti = Math.floor((diff / (1000 * 60)) % 60);
+        const secondi = Math.floor((diff / 1000) % 60);
+
+        if (countdownEl) {
+          countdownEl.textContent =
+            'Scade tra: ' +
+            giorni + 'g ' +
+            pad(ore) + 'h ' +
+            pad(minuti) + 'm ' +
+            pad(secondi) + 's';
+        }
+      }
+
+      var timer = setInterval(aggiornaCountdown, 1000);
+      aggiornaCountdown();
+    })();
+  </script>
 </body>
 </html>`);
 });
