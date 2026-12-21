@@ -65,7 +65,7 @@ app.get('/', (req, res) => {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Trello Clone — Progetto Personale & API</title>
+  <title>Trello Clone — Progetto Personale</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html {
@@ -86,20 +86,24 @@ app.get('/', (req, res) => {
       position: relative;
     }
 
-    /* Neve natalizia */
+    /* Neve natalizia visibile anche su mobile sopra la card */
     .snow-container {
       position: fixed;
       inset: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
       overflow: hidden;
-      z-index: 1;
+      z-index: 9999;
     }
     .snowflake {
       position: absolute;
       top: -10vh;
       color: #ffffff;
       user-select: none;
-      will-change: transform, opacity;
+      -webkit-user-select: none;
+      pointer-events: none;
+      will-change: transform;
       animation-name: snowfall;
       animation-timing-function: linear;
       animation-iteration-count: infinite;
@@ -536,11 +540,12 @@ app.get('/', (req, res) => {
 
   <script>
     (function () {
-      // Generazione neve natalizia casuale
+      // Generazione neve natalizia casuale (ottimizzata per mobile)
       const snowContainer = document.getElementById('snow-container');
       if (snowContainer) {
+        const isMobile = window.innerWidth <= 600;
         const flakeChars = ['❄', '❅', '❆', '•'];
-        const flakeCount = 45;
+        const flakeCount = isMobile ? 26 : 45;
 
         for (let i = 0; i < flakeCount; i++) {
           const flake = document.createElement('span');
@@ -548,14 +553,14 @@ app.get('/', (req, res) => {
           flake.textContent = flakeChars[Math.floor(Math.random() * flakeChars.length)];
 
           const left = Math.random() * 100;
-          const size = 8 + Math.random() * 14;
-          const opacity = 0.25 + Math.random() * 0.45;
+          const size = isMobile ? (8 + Math.random() * 10) : (8 + Math.random() * 14);
+          const opacity = isMobile ? (0.18 + Math.random() * 0.32) : (0.25 + Math.random() * 0.45);
           const duration = 7 + Math.random() * 12;
           const delay = -Math.random() * 19;
-          const drift = (Math.random() * 44 - 22).toFixed(1) + 'px';
+          const drift = (Math.random() * 36 - 18).toFixed(1) + 'px';
 
-          flake.style.left = left + 'vw';
-          flake.style.fontSize = size + 'px';
+          flake.style.left = left + '%';
+          flake.style.fontSize = size.toFixed(1) + 'px';
           flake.style.opacity = opacity.toFixed(2);
           flake.style.animationDuration = duration.toFixed(2) + 's';
           flake.style.animationDelay = delay.toFixed(2) + 's';
