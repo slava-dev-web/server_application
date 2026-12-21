@@ -638,28 +638,28 @@ app.get('/', (req, res) => {
 </html>`);
 });
 
-app.get('/api/version', async (req, res) => {
-  try {
-    await connectDB();
-    const elemento = await Elemento.findOne({}).lean();
-    res.status(200).json({
-      versionLog: elemento?.versionLog || '',
-      Created: elemento?.Created || elemento?.created || '',
-    });
-  } catch (error) {
-    res.status(500).json({ error: 'Errore nel recupero dati dal database' });
-  }
-});
+// app.get('/api/version', async (req, res) => {
+//   try {
+//     await connectDB();
+//     const elemento = await Elemento.findOne({}).lean();
+//     res.status(200).json({
+//       versionLog: elemento?.versionLog || '',
+//       Created: elemento?.Created || elemento?.created || '',
+//     });
+//   } catch (error) {
+//     res.status(500).json({ error: 'Errore nel recupero dati dal database' });
+//   }
+// });
 
-app.get('/api/note', async (req, res) => {
-  try {
-    await connectDB();
-    const notes = await Note.find({}).sort({ createdAt: -1 }).lean();
-    res.status(200).json(notes);
-  } catch (error) {
-    res.status(500).json({ error: 'Errore nel recupero note' });
-  }
-});
+// app.get('/api/note', async (req, res) => {
+//   try {
+//     await connectDB();
+//     const notes = await Note.find({}).sort({ createdAt: -1 }).lean();
+//     res.status(200).json(notes);
+//   } catch (error) {
+//     res.status(500).json({ error: 'Errore nel recupero note' });
+//   }
+// });
 
 module.exports = app;
 
