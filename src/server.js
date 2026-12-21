@@ -6,7 +6,6 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-
 const DOWNLOAD_EXPIRES_AT = new Date('2027-01-04T23:59:59+01:00').getTime();
 const ANDROID_APK_URL =
   'https://github.com/slava-dev-web/server_application/releases/tag/1.5.0';
@@ -83,11 +82,53 @@ app.get('/', (req, res) => {
       justify-content: center;
       padding: clamp(14px, 4vw, 32px);
       line-height: 1.6;
+      overflow-x: hidden;
+      position: relative;
     }
+
+    /* Neve natalizia */
+    .snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .snowflake {
+      position: absolute;
+      top: -10vh;
+      color: #ffffff;
+      user-select: none;
+      will-change: transform, opacity;
+      animation-name: snowfall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+    @keyframes snowfall {
+      0% {
+        transform: translate3d(0, -10vh, 0) rotate(0deg);
+      }
+      25% {
+        transform: translate3d(var(--drift, 18px), 25vh, 0) rotate(90deg);
+      }
+      50% {
+        transform: translate3d(calc(var(--drift, 18px) * -0.6), 55vh, 0) rotate(180deg);
+      }
+      75% {
+        transform: translate3d(calc(var(--drift, 18px) * 0.8), 82vh, 0) rotate(270deg);
+      }
+      100% {
+        transform: translate3d(0, 112vh, 0) rotate(360deg);
+      }
+    }
+
     .card {
+      position: relative;
+      z-index: 2;
       max-width: 640px;
       width: 100%;
-      background: #1e293b;
+      background: rgba(30, 41, 59, 0.94);
+      backdrop-filter: blur(6px);
       border: 1px solid #334155;
       border-radius: clamp(16px, 3vw, 22px);
       padding: clamp(20px, 5vw, 38px) clamp(18px, 4.5vw, 34px);
@@ -217,6 +258,8 @@ app.get('/', (req, res) => {
       border-color: rgba(239, 68, 68, 0.3);
       color: #fca5a5;
     }
+
+    /* Bottone stile natalizio */
     .download-btn {
       display: inline-flex;
       align-items: center;
@@ -226,18 +269,28 @@ app.get('/', (req, res) => {
       margin-top: 12px;
       padding: 11px 14px;
       border-radius: 10px;
-      border: none;
-      background: #38bdf8;
-      color: #0f172a;
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      color: #ffffff;
       font-family: inherit;
       font-size: 13.5px;
       font-weight: 700;
       text-decoration: none;
       cursor: pointer;
-      transition: opacity 0.15s ease;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
     }
     .download-btn:hover {
-      opacity: 0.9;
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .download-btn:active {
+      transform: translateY(0);
+    }
+    .download-btn .tree-icon {
+      font-size: 16px;
+      line-height: 1;
     }
     .download-btn:disabled,
     .download-btn[aria-disabled="true"],
@@ -245,9 +298,12 @@ app.get('/', (req, res) => {
       background: #334155;
       color: #94a3b8;
       border: 1px solid #475569;
+      box-shadow: none;
       cursor: not-allowed;
       pointer-events: none;
       opacity: 0.85;
+      transform: none;
+      filter: none;
     }
     .download-note {
       margin-top: 8px;
@@ -369,11 +425,13 @@ app.get('/', (req, res) => {
   </style>
 </head>
 <body>
+  <div id="snow-container" class="snow-container" aria-hidden="true"></div>
+
   <main class="card">
     <div class="badge"><span class="dot"></span> API Operativa</div>
     <h1>Trello Clone — Backend</h1>
     <p class="subtitle">
-      Server API dedicato all'app mobile <strong>Trello Clone</strong>, sviluppato esclusivamente a scopo personale, educativo e dimostrativo.
+      Server API dedicato all'app mobile <strong>Trello Clone</strong>, sviluppato esclusivamente a scopo personale e dimostrativo.
     </p>
 
     <div class="section">
@@ -402,7 +460,11 @@ app.get('/', (req, res) => {
             <span class="tag">Informatica</span>
             <span class="tag">Web Dev</span>
             <span class="tag">React Native</span>
-            <span class="tag">Node.js</span>
+            <span class="tag">Typescript</span>
+            <span class="tag">Javascript</span>
+            <span class="tag">C & C++</span>
+            <span class="tag">NextJs 16.4</span>
+            <span class="tag">Node.js server express</span>
             <span class="tag">MongoDB</span>
           </div>
         </div>
@@ -431,10 +493,10 @@ app.get('/', (req, res) => {
           ${
             scaduto
               ? `<button id="android-btn" type="button" class="download-btn" disabled aria-disabled="true">Download non più disponibile</button>`
-              : `<a id="android-btn" class="download-btn" href="${ANDROID_APK_URL}" target="_blank" rel="noopener noreferrer">Scarica v1.5.0 (.apk)</a>`
+              : `<a id="android-btn" class="download-btn" href="${ANDROID_APK_URL}" target="_blank" rel="noopener noreferrer"><span class="tree-icon" aria-hidden="true">🎄</span><span>Scarica v1.5.0 (.apk)</span></a>`
           }
 
-          <p class="download-note">Distribuito via GitHub Releases</p>
+          <p class="download-note">Distribuito via GitHub Releases in modo sicuro</p>
         </div>
 
         <!-- iOS -->
@@ -461,7 +523,7 @@ app.get('/', (req, res) => {
     <div class="section disclaimer">
       <h2>Avviso Legale & Copyright</h2>
       <p>
-        Questo progetto è un'applicazione <strong>non ufficiale e indipendente</strong> creata a fini didattici e di studio.
+        Questo progetto è un'applicazione <strong>non ufficiale e indipendente</strong> creata a fini di studio e dimostrativo.
         Non è in alcun modo affiliato, sponsorizzato, approvato o collegato ad <strong>Atlassian Pty Ltd</strong> o al servizio ufficiale <strong>Trello</strong>.
         Tutti i nomi, marchi e loghi citati appartengono ai rispettivi proprietari legittimi.
       </p>
@@ -474,6 +536,36 @@ app.get('/', (req, res) => {
 
   <script>
     (function () {
+      // Generazione neve natalizia casuale
+      const snowContainer = document.getElementById('snow-container');
+      if (snowContainer) {
+        const flakeChars = ['❄', '❅', '❆', '•'];
+        const flakeCount = 45;
+
+        for (let i = 0; i < flakeCount; i++) {
+          const flake = document.createElement('span');
+          flake.className = 'snowflake';
+          flake.textContent = flakeChars[Math.floor(Math.random() * flakeChars.length)];
+
+          const left = Math.random() * 100;
+          const size = 8 + Math.random() * 14;
+          const opacity = 0.25 + Math.random() * 0.45;
+          const duration = 7 + Math.random() * 12;
+          const delay = -Math.random() * 19;
+          const drift = (Math.random() * 44 - 22).toFixed(1) + 'px';
+
+          flake.style.left = left + 'vw';
+          flake.style.fontSize = size + 'px';
+          flake.style.opacity = opacity.toFixed(2);
+          flake.style.animationDuration = duration.toFixed(2) + 's';
+          flake.style.animationDelay = delay.toFixed(2) + 's';
+          flake.style.setProperty('--drift', drift);
+
+          snowContainer.appendChild(flake);
+        }
+      }
+
+      // Countdown download
       const expiresAt = ${DOWNLOAD_EXPIRES_AT};
       const countdownEl = document.getElementById('android-countdown');
       const statusEl = document.getElementById('android-status');
