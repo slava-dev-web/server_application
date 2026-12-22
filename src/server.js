@@ -6,7 +6,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const DOWNLOAD_EXPIRES_AT = new Date('2027-12-25T23:59:59+01:00').getTime();
+const DOWNLOAD_EXPIRES_AT = new Date('2026-12-25T23:59:59+01:00').getTime();
 const ANDROID_APK_URL =
   'https://github.com/slava-dev-web/server_application/releases/tag/1.5.0';
 
