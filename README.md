@@ -1,1 +1,1 @@
-Nulla da vedere, solo un semplice esempio di un progetto server Node.js, javascript, express, mongodb atlas (non configurato, perchè non so come si fa)
+You only have 15 days to try this app with a secure installation through GitHub Release. PS: After that, it will no longer be available.
