@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const crypto = require('crypto');
 
 const app = express();
 app.use(cors());
@@ -21,6 +22,25 @@ const connectDB = async () => {
 };
 
 const MAX_IMAGE_LENGTH = 4 * 1024 * 1024; // ~4 MB in stringa base64
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verificaPassword(password, stored) {
+  if (!stored || !stored.includes(':')) return false;
+  const [salt, keyHex] = stored.split(':');
+  const keyBuffer = Buffer.from(keyHex, 'hex');
+  const derivedBuffer = crypto.scryptSync(password, salt, 64);
+  if (keyBuffer.length !== derivedBuffer.length) return false;
+  return crypto.timingSafeEqual(keyBuffer, derivedBuffer);
+}
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 function validaFotoProfilo(valore) {
   if (typeof valore !== 'string') {
@@ -63,6 +83,7 @@ const elementoSchema = new mongoose.Schema(
 );
 
 const CATEGORIE_VALIDE = ['Nota', 'Corso', 'Urgente'];
+const STATI_VALIDI = ['da_fare', 'in_corso', 'fatto'];
 
 const noteSchema = new mongoose.Schema(
   {
@@ -72,14 +93,39 @@ const noteSchema = new mongoose.Schema(
         values: CATEGORIE_VALIDE,
         message: 'Categoria non valida. Valori ammessi: Nota, Corso, Urgente',
       },
-      required: [true, 'La categoria è obbligatoria'],
       default: 'Nota',
+    },
+    title: {
+      type: String,
+      trim: true,
+      maxlength: [80, 'Il titolo può avere massimo 80 caratteri'],
+      default: '',
     },
     description: {
       type: String,
-      required: [true, 'La descrizione è obbligatoria'],
       trim: true,
-      maxlength: [140, 'La descrizione può avere massimo 140 caratteri'],
+      maxlength: [300, 'La descrizione può avere massimo 300 caratteri'],
+      default: '',
+    },
+    promemoria: {
+      type: String,
+      trim: true,
+      maxlength: [80, 'Il promemoria può avere massimo 80 caratteri'],
+      default: '',
+    },
+    stato: {
+      type: String,
+      enum: {
+        values: STATI_VALIDI,
+        message: 'Stato non valido. Valori ammessi: da_fare, in_corso, fatto',
+      },
+      default: 'da_fare',
+    },
+    autoreId: {
+      type: String,
+      required: [true, 'autoreId è obbligatorio'],
+      trim: true,
+      index: true,
     },
   },
   { collection: 'notes', timestamps: true }
@@ -92,6 +138,11 @@ const utenteSchema = new mongoose.Schema(
       required: [true, 'Il nome è obbligatorio'],
       trim: true,
       maxlength: [60, 'Il nome può avere massimo 60 caratteri'],
+    },
+    passwordHash: {
+      type: String,
+      select: false,
+      default: '',
     },
     fotoProfilo: {
       type: String,
@@ -710,15 +761,159 @@ app.get('/', (req, res) => {
 //   }
 // });
 
+// ==========================================
+// ROTTE NOTE / SCHEDE PRIVATE PER UTENTE
+// ==========================================
+
+// Recupera SOLO le schede dell'utente richiesto (?autoreId=...)
 app.get('/api/note', async (req, res) => {
   try {
     await connectDB();
-    const notes = await Note.find({}).sort({ createdAt: -1 }).lean();
+    const { autoreId } = req.query;
+
+    if (!autoreId || !String(autoreId).trim()) {
+      return res
+        .status(400)
+        .json({ error: 'autoreId obbligatorio per accedere alle tue schede' });
+    }
+
+    const notes = await Note.find({ autoreId: String(autoreId).trim() })
+      .sort({ createdAt: -1 })
+      .lean();
     res.status(200).json(notes);
   } catch (error) {
-    res.status(500).json({ error: 'Errore nel recupero note' });
+    res.status(500).json({ error: 'Errore nel recupero delle schede' });
   }
 });
+
+// Crea una scheda legata esclusivamente all'utente
+app.post('/api/note', async (req, res) => {
+  try {
+    await connectDB();
+    const {
+      title = '',
+      description = '',
+      promemoria = '',
+      stato = 'da_fare',
+      category = 'Nota',
+      autoreId = '',
+    } = req.body || {};
+
+    if (!String(autoreId).trim()) {
+      return res
+        .status(400)
+        .json({ error: 'Devi avere un profilo attivo per salvare una scheda' });
+    }
+
+    if (!String(title).trim() && !String(description).trim()) {
+      return res
+        .status(400)
+        .json({ error: 'Inserisci almeno un titolo o una descrizione' });
+    }
+
+    const nuova = await Note.create({
+      title: String(title).trim(),
+      description: String(description).trim(),
+      promemoria: String(promemoria).trim(),
+      stato: STATI_VALIDI.includes(stato) ? stato : 'da_fare',
+      category: CATEGORIE_VALIDE.includes(category) ? category : 'Nota',
+      autoreId: String(autoreId).trim(),
+    });
+
+    res.status(201).json(nuova);
+  } catch (error) {
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Errore nella creazione della scheda' });
+  }
+});
+
+// Aggiorna una scheda SOLO se appartiene all'utente
+app.put('/api/note/:id', async (req, res) => {
+  try {
+    await connectDB();
+    const { id } = req.params;
+    const { title, description, promemoria, stato, category, autoreId } =
+      req.body || {};
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ error: 'ID scheda non valido' });
+    }
+    if (!autoreId || !String(autoreId).trim()) {
+      return res.status(400).json({ error: 'autoreId obbligatorio' });
+    }
+
+    const update = {};
+    if (typeof title === 'string') update.title = title.trim();
+    if (typeof description === 'string') update.description = description.trim();
+    if (typeof promemoria === 'string') update.promemoria = promemoria.trim();
+    if (typeof stato === 'string' && STATI_VALIDI.includes(stato)) {
+      update.stato = stato;
+    }
+    if (typeof category === 'string' && CATEGORIE_VALIDE.includes(category)) {
+      update.category = category;
+    }
+
+    if (Object.keys(update).length === 0) {
+      return res.status(400).json({ error: 'Nessun campo valido da aggiornare' });
+    }
+
+    const nota = await Note.findOneAndUpdate(
+      { _id: id, autoreId: String(autoreId).trim() },
+      update,
+      { new: true, runValidators: true }
+    ).lean();
+
+    if (!nota) {
+      return res
+        .status(404)
+        .json({ error: 'Scheda non trovata o non autorizzata' });
+    }
+
+    res.status(200).json(nota);
+  } catch (error) {
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Errore nell’aggiornamento della scheda' });
+  }
+});
+
+// Elimina una scheda SOLO se appartiene all'utente
+app.delete('/api/note/:id', async (req, res) => {
+  try {
+    await connectDB();
+    const { id } = req.params;
+    const { autoreId } = req.query;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ error: 'ID scheda non valido' });
+    }
+    if (!autoreId || !String(autoreId).trim()) {
+      return res.status(400).json({ error: 'autoreId obbligatorio' });
+    }
+
+    const eliminata = await Note.findOneAndDelete({
+      _id: id,
+      autoreId: String(autoreId).trim(),
+    }).lean();
+
+    if (!eliminata) {
+      return res
+        .status(404)
+        .json({ error: 'Scheda non trovata o non autorizzata' });
+    }
+
+    res.status(200).json({ ok: true, id });
+  } catch (error) {
+    res.status(500).json({ error: 'Errore nell’eliminazione della scheda' });
+  }
+});
+
+// ==========================================
+// ROTTE UTENTE (REGISTRAZIONE, LOGIN, CRUD)
+// ==========================================
 
 // Recupera gli utenti (o filtra per ?email=...)
 app.get('/api/utente', async (req, res) => {
@@ -751,14 +946,48 @@ app.get('/api/utente/:id', async (req, res) => {
   }
 });
 
-// Crea un nuovo utente (con supporto foto profilo URL o base64)
+// Login con nome e password
+app.post('/api/utente/login', async (req, res) => {
+  try {
+    await connectDB();
+    const { nome, password } = req.body || {};
+
+    if (!nome || !password) {
+      return res
+        .status(400)
+        .json({ error: 'Inserisci nome utente e password' });
+    }
+
+    const nomePulito = String(nome).trim();
+    const utente = await Utente.findOne({
+      nome: { $regex: `^${escapeRegex(nomePulito)}$`, $options: 'i' },
+    }).select('+passwordHash');
+
+    if (!utente || !verificaPassword(String(password), utente.passwordHash)) {
+      return res.status(401).json({ error: 'Nome utente o password errati' });
+    }
+
+    const risposta = utente.toObject();
+    delete risposta.passwordHash;
+    res.status(200).json(risposta);
+  } catch (error) {
+    res.status(500).json({ error: 'Errore durante l’accesso' });
+  }
+});
+
+// Crea un nuovo utente (registrazione con password e foto profilo opzionale)
 app.post('/api/utente', async (req, res) => {
   try {
     await connectDB();
-    const { nome, fotoProfilo = '', email } = req.body || {};
+    const { nome, password = '', fotoProfilo = '', email } = req.body || {};
 
     if (!nome || typeof nome !== 'string' || !nome.trim()) {
       return res.status(400).json({ error: 'Il nome è obbligatorio' });
+    }
+    if (!password || typeof password !== 'string' || password.length < 4) {
+      return res
+        .status(400)
+        .json({ error: 'La password deve avere almeno 4 caratteri' });
     }
 
     const fotoCheck = validaFotoProfilo(fotoProfilo);
@@ -766,15 +995,29 @@ app.post('/api/utente', async (req, res) => {
       return res.status(400).json({ error: fotoCheck.error });
     }
 
+    const nomePulito = nome.trim();
+    const esistente = await Utente.findOne({
+      nome: { $regex: `^${escapeRegex(nomePulito)}$`, $options: 'i' },
+    }).lean();
+
+    if (esistente) {
+      return res
+        .status(409)
+        .json({ error: 'Esiste già un utente con questo nome. Usa Accedi.' });
+    }
+
     const nuovoUtente = await Utente.create({
-      nome: nome.trim(),
+      nome: nomePulito,
+      passwordHash: hashPassword(password),
       fotoProfilo: fotoCheck.value,
       ...(email && typeof email === 'string' && email.trim()
         ? { email: email.trim().toLowerCase() }
         : {}),
     });
 
-    res.status(201).json(nuovoUtente);
+    const risposta = nuovoUtente.toObject();
+    delete risposta.passwordHash;
+    res.status(201).json(risposta);
   } catch (error) {
     if (error.code === 11000) {
       return res
@@ -831,6 +1074,27 @@ app.put('/api/utente/:id', async (req, res) => {
       return res.status(400).json({ error: error.message });
     }
     res.status(500).json({ error: 'Errore nell’aggiornamento utente' });
+  }
+});
+
+// Elimina definitivamente utente e tutte le sue schede cloud
+app.delete('/api/utente/:id', async (req, res) => {
+  try {
+    await connectDB();
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ error: 'ID utente non valido' });
+    }
+
+    const eliminato = await Utente.findByIdAndDelete(id).lean();
+    if (!eliminato) {
+      return res.status(404).json({ error: 'Utente non trovato' });
+    }
+
+    await Note.deleteMany({ autoreId: id });
+    res.status(200).json({ ok: true, id });
+  } catch (error) {
+    res.status(500).json({ error: 'Errore nell’eliminazione dell’account' });
   }
 });
 
