@@ -1098,6 +1098,78 @@ app.delete('/api/utente/:id', async (req, res) => {
   }
 });
 
+// Riceve una segnalazione bug dall'app
+app.post('/api/bug', async (req, res) => {
+  try {
+    await connectDB();
+    const {
+      messaggio = '',
+      categoria = 'Bug',
+      piattaforma = '',
+      versioneApp = '',
+      autoreId = '',
+      autoreNome = '',
+    } = req.body || {};
+
+    if (!String(messaggio).trim()) {
+      return res.status(400).json({ error: 'Scrivi una descrizione del problema' });
+    }
+
+    const report = await BugReport.create({
+      messaggio: String(messaggio).trim(),
+      categoria: ['Bug', 'Suggerimento', 'Altro'].includes(categoria)
+        ? categoria
+        : 'Bug',
+      piattaforma: String(piattaforma).trim(),
+      versioneApp: String(versioneApp).trim(),
+      autoreId: String(autoreId).trim(),
+      autoreNome: String(autoreNome).trim(),
+    });
+
+    res.status(201).json({ ok: true, id: report._id });
+  } catch (error) {
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Errore nell’invio della segnalazione' });
+  }
+});
+
+// Per leggere i bug ricevuti dal browser / MongoDB
+app.get('/api/bug', async (req, res) => {
+  try {
+    await connectDB();
+    const lista = await BugReport.find({}).sort({ createdAt: -1 }).lean();
+    res.status(200).json(lista);
+  } catch (error) {
+    res.status(500).json({ error: 'Errore nel recupero delle segnalazioni' });
+  }
+});
+
+const bugReportSchema = new mongoose.Schema(
+  {
+    messaggio: {
+      type: String,
+      required: [true, 'Il messaggio è obbligatorio'],
+      trim: true,
+      maxlength: [1000, 'Il messaggio può avere massimo 1000 caratteri'],
+    },
+    categoria: {
+      type: String,
+      enum: ['Bug', 'Suggerimento', 'Altro'],
+      default: 'Bug',
+    },
+    piattaforma: { type: String, default: '' },
+    versioneApp: { type: String, default: '' },
+    autoreId: { type: String, default: '' },
+    autoreNome: { type: String, default: '' },
+  },
+  { collection: 'bug_reports', timestamps: true }
+);
+
+const BugReport =
+  mongoose.models.BugReport || mongoose.model('BugReport', bugReportSchema);
+
 // Gestione pulita payload troppo grandi (es. immagine base64 > 5 MB)
 app.use((err, req, res, next) => {
   if (err && err.type === 'entity.too.large') {
