@@ -4,7 +4,7 @@ const cors = require('cors');
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 
 let isConnected = false;
 
@@ -15,6 +15,33 @@ const connectDB = async () => {
   });
   isConnected = true;
 };
+
+const MAX_IMAGE_LENGTH = 4 * 1024 * 1024; // ~4 MB in stringa base64
+
+function validaFotoProfilo(valore) {
+  if (typeof valore !== 'string') return { ok: false, error: 'Formato foto profilo non valido' };
+  const pulito = valore.trim();
+  if (!pulito) return { ok: true, value: '' };
+
+  const isUrl = /^https?:\/\/.+/i.test(pulito);
+  const isBase64Image = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(pulito);
+
+  if (!isUrl && !isBase64Image) {
+    return {
+      ok: false,
+      error: 'La foto profilo deve essere un URL http(s) valido o un’immagine base64.',
+    };
+  }
+
+  if (pulito.length > MAX_IMAGE_LENGTH) {
+    return {
+      ok: false,
+      error: 'L’immagine è troppo grande. Riduci la qualità o scegli un’altra foto.',
+    };
+  }
+
+  return { ok: true, value: pulito };
+}
 
 const elementoSchema = new mongoose.Schema(
   {
@@ -47,11 +74,38 @@ const noteSchema = new mongoose.Schema(
   { collection: 'notes', timestamps: true }
 );
 
+const utenteSchema = new mongoose.Schema(
+  {
+    nome: {
+      type: String,
+      required: [true, 'Il nome è obbligatorio'],
+      trim: true,
+      maxlength: [60, 'Il nome può avere massimo 60 caratteri'],
+    },
+    fotoProfilo: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      sparse: true,
+      unique: true,
+    },
+  },
+  { collection: 'users', timestamps: true }
+);
+
 const Elemento =
   mongoose.models.Elemento || mongoose.model('Elemento', elementoSchema);
 
 const Note =
   mongoose.models.Note || mongoose.model('Note', noteSchema);
+
+const Utente =
+  mongoose.models.Utente || mongoose.model('Utente', utenteSchema);
 
 app.get('/', (req, res) => {
   res.status(200).send(`<!DOCTYPE html>
@@ -300,41 +354,6 @@ app.get('/', (req, res) => {
     .disclaimer h2 {
       color: #fbbf24;
     }
-    .endpoints {
-      list-style: none;
-      margin-top: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .endpoints li {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: clamp(11.5px, 2.7vw, 12.5px);
-      color: #e2e8f0;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 4px 8px;
-      padding: 6px 8px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.03);
-    }
-    .method {
-      display: inline-block;
-      min-width: 38px;
-      font-weight: 700;
-      color: #38bdf8;
-    }
-    .endpoint-path {
-      color: #f8fafc;
-      font-weight: 600;
-      word-break: break-all;
-    }
-    .endpoint-desc {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #94a3b8;
-      font-size: 12px;
-    }
     footer {
       text-align: center;
       font-size: clamp(11px, 2.5vw, 12px);
@@ -342,7 +361,6 @@ app.get('/', (req, res) => {
       margin-top: clamp(16px, 4vw, 22px);
     }
 
-    /* Mobile: impila avatar, download e testo */
     @media (max-width: 520px) {
       .profile {
         flex-direction: column;
@@ -358,13 +376,8 @@ app.get('/', (req, res) => {
       .download-grid {
         grid-template-columns: 1fr;
       }
-      .endpoints li {
-        flex-direction: column;
-        gap: 2px;
-      }
     }
 
-    /* Schermi molto piccoli (<= 360px) */
     @media (max-width: 360px) {
       .card {
         padding: 16px 14px;
@@ -423,7 +436,6 @@ app.get('/', (req, res) => {
     <div class="section">
       <h2>Download App</h2>
       <div class="download-grid">
-        <!-- ANDROID -->
         <div class="platform-box">
           <div class="section-head">
             <span class="platform-title">Android</span>
@@ -443,14 +455,13 @@ app.get('/', (req, res) => {
           <p class="download-note">Distribuito via GitHub Releases</p>
         </div>
 
-        <!-- iOS -->
         <div class="platform-box">
           <div class="section-head">
             <span class="platform-title">iOS</span>
             <span class="status-pill pending">In studio</span>
           </div>
           <p>
-            Versione per iPhone/iPad in fase di valutazione (<strong>PWA</strong>, <strong>Expo Go</strong> o <strong>TestFlight</strong>).
+            Versione per iPhone/iPad in fase di sviluppo.
           </p>
           <button
             type="button"
@@ -460,18 +471,6 @@ app.get('/', (req, res) => {
           >
             Non ancora disponibile
           </button>
-
-          <!-- Quando la versione iOS sarà pronta, sostituisci il <button> sopra con uno di questi:
-          <a
-            class="download-btn"
-            href="https://URL-PWA-O-TESTFLIGHT"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Apri su iOS
-          </a>
-          -->
-          <p class="download-note">Richiede PWA o Apple Developer</p>
         </div>
       </div>
     </div>
@@ -483,20 +482,6 @@ app.get('/', (req, res) => {
         Non è in alcun modo affiliato, sponsorizzato, approvato o collegato ad <strong>Atlassian Pty Ltd</strong> o al servizio ufficiale <strong>Trello</strong>.
         Tutti i nomi, marchi e loghi citati appartengono ai rispettivi proprietari legittimi.
       </p>
-    </div>
-
-    <div class="section">
-      <h2>Endpoint disponibili</h2>
-      <ul class="endpoints">
-        <li>
-          <div><span class="method">GET</span> <span class="endpoint-path">/api/version</span></div>
-          <span class="endpoint-desc">Stato versione app</span>
-        </li>
-        <li>
-          <div><span class="method">GET</span> <span class="endpoint-path">/api/note</span></div>
-          <span class="endpoint-desc">Recupera le note salvate</span>
-        </li>
-      </ul>
     </div>
 
     <footer>
@@ -528,6 +513,128 @@ app.get('/api/note', async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: 'Errore nel recupero note' });
   }
+});
+
+// Recupera gli utenti (o filtra per ?email=...)
+app.get('/api/utente', async (req, res) => {
+  try {
+    await connectDB();
+    const { email } = req.query;
+    const filtro = email ? { email: String(email).trim().toLowerCase() } : {};
+    const utenti = await Utente.find(filtro).sort({ createdAt: -1 }).lean();
+    res.status(200).json(utenti);
+  } catch (error) {
+    res.status(500).json({ error: 'Errore nel recupero utenti' });
+  }
+});
+
+// Recupera un singolo utente tramite ID
+app.get('/api/utente/:id', async (req, res) => {
+  try {
+    await connectDB();
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ error: 'ID utente non valido' });
+    }
+    const utente = await Utente.findById(id).lean();
+    if (!utente) {
+      return res.status(404).json({ error: 'Utente non trovato' });
+    }
+    res.status(200).json(utente);
+  } catch (error) {
+    res.status(500).json({ error: 'Errore nel recupero utente' });
+  }
+});
+
+// Crea un nuovo utente (con supporto foto profilo URL o base64)
+app.post('/api/utente', async (req, res) => {
+  try {
+    await connectDB();
+    const { nome, fotoProfilo = '', email } = req.body || {};
+
+    if (!nome || typeof nome !== 'string' || !nome.trim()) {
+      return res.status(400).json({ error: 'Il nome è obbligatorio' });
+    }
+
+    const fotoCheck = validaFotoProfilo(fotoProfilo);
+    if (!fotoCheck.ok) {
+      return res.status(400).json({ error: fotoCheck.error });
+    }
+
+    const nuovoUtente = await Utente.create({
+      nome: nome.trim(),
+      fotoProfilo: fotoCheck.value,
+      ...(email && typeof email === 'string' && email.trim()
+        ? { email: email.trim().toLowerCase() }
+        : {}),
+    });
+
+    res.status(201).json(nuovoUtente);
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ error: 'Esiste già un utente con questa email' });
+    }
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Errore nella creazione utente' });
+  }
+});
+
+// Aggiorna nome e/o foto profilo di un utente esistente
+app.put('/api/utente/:id', async (req, res) => {
+  try {
+    await connectDB();
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ error: 'ID utente non valido' });
+    }
+
+    const { nome, fotoProfilo } = req.body || {};
+    const update = {};
+
+    if (typeof nome === 'string' && nome.trim()) {
+      update.nome = nome.trim();
+    }
+
+    if (fotoProfilo !== undefined) {
+      const fotoCheck = validaFotoProfilo(fotoProfilo);
+      if (!fotoCheck.ok) {
+        return res.status(400).json({ error: fotoCheck.error });
+      }
+      update.fotoProfilo = fotoCheck.value;
+    }
+
+    if (Object.keys(update).length === 0) {
+      return res.status(400).json({ error: 'Nessun campo valido da aggiornare' });
+    }
+
+    const utente = await Utente.findByIdAndUpdate(id, update, {
+      new: true,
+      runValidators: true,
+    }).lean();
+
+    if (!utente) {
+      return res.status(404).json({ error: 'Utente non trovato' });
+    }
+
+    res.status(200).json(utente);
+  } catch (error) {
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Errore nell’aggiornamento utente' });
+  }
+});
+
+// Gestione pulita payload troppo grandi (es. immagine base64 > 5 MB)
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({
+      error: 'Immagine troppo grande (limite massimo 5 MB).',
+    });
+  }
+  next(err);
 });
 
 module.exports = app;
