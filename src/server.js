@@ -23,24 +23,31 @@ const connectDB = async () => {
 const MAX_IMAGE_LENGTH = 4 * 1024 * 1024; // ~4 MB in stringa base64
 
 function validaFotoProfilo(valore) {
-  if (typeof valore !== 'string') return { ok: false, error: 'Formato foto profilo non valido' };
+  if (typeof valore !== 'string') {
+    return { ok: false, error: 'Formato foto profilo non valido' };
+  }
   const pulito = valore.trim();
   if (!pulito) return { ok: true, value: '' };
 
   const isUrl = /^https?:\/\/.+/i.test(pulito);
-  const isBase64Image = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(pulito);
+  const isBase64Image =
+    /^data:image\/(png|jpe?g|webp|gif|heic|heif);base64,[A-Za-z0-9+/=\s]+$/i.test(
+      pulito
+    );
 
   if (!isUrl && !isBase64Image) {
     return {
       ok: false,
-      error: 'La foto profilo deve essere un URL http(s) valido o un’immagine base64.',
+      error:
+        'La foto profilo deve essere un URL http(s) valido o un’immagine base64.',
     };
   }
 
   if (pulito.length > MAX_IMAGE_LENGTH) {
     return {
       ok: false,
-      error: 'L’immagine è troppo grande. Riduci la qualità o scegli un’altra foto.',
+      error:
+        'L’immagine è troppo grande. Riduci la qualità o scegli un’altra foto.',
     };
   }
 
@@ -711,6 +718,130 @@ app.get('/api/note', async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: 'Errore nel recupero note' });
   }
+});
+
+// Recupera gli utenti (o filtra per ?email=...)
+app.get('/api/utente', async (req, res) => {
+  try {
+    await connectDB();
+    const { email } = req.query;
+    const filtro = email ? { email: String(email).trim().toLowerCase() } : {};
+    const utenti = await Utente.find(filtro).sort({ createdAt: -1 }).lean();
+    res.status(200).json(utenti);
+  } catch (error) {
+    res.status(500).json({ error: 'Errore nel recupero utenti' });
+  }
+});
+
+// Recupera un singolo utente tramite ID
+app.get('/api/utente/:id', async (req, res) => {
+  try {
+    await connectDB();
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ error: 'ID utente non valido' });
+    }
+    const utente = await Utente.findById(id).lean();
+    if (!utente) {
+      return res.status(404).json({ error: 'Utente non trovato' });
+    }
+    res.status(200).json(utente);
+  } catch (error) {
+    res.status(500).json({ error: 'Errore nel recupero utente' });
+  }
+});
+
+// Crea un nuovo utente (con supporto foto profilo URL o base64)
+app.post('/api/utente', async (req, res) => {
+  try {
+    await connectDB();
+    const { nome, fotoProfilo = '', email } = req.body || {};
+
+    if (!nome || typeof nome !== 'string' || !nome.trim()) {
+      return res.status(400).json({ error: 'Il nome è obbligatorio' });
+    }
+
+    const fotoCheck = validaFotoProfilo(fotoProfilo);
+    if (!fotoCheck.ok) {
+      return res.status(400).json({ error: fotoCheck.error });
+    }
+
+    const nuovoUtente = await Utente.create({
+      nome: nome.trim(),
+      fotoProfilo: fotoCheck.value,
+      ...(email && typeof email === 'string' && email.trim()
+        ? { email: email.trim().toLowerCase() }
+        : {}),
+    });
+
+    res.status(201).json(nuovoUtente);
+  } catch (error) {
+    if (error.code === 11000) {
+      return res
+        .status(409)
+        .json({ error: 'Esiste già un utente con questa email' });
+    }
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Errore nella creazione utente' });
+  }
+});
+
+// Aggiorna nome e/o foto profilo di un utente esistente
+app.put('/api/utente/:id', async (req, res) => {
+  try {
+    await connectDB();
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ error: 'ID utente non valido' });
+    }
+
+    const { nome, fotoProfilo } = req.body || {};
+    const update = {};
+
+    if (typeof nome === 'string' && nome.trim()) {
+      update.nome = nome.trim();
+    }
+
+    if (fotoProfilo !== undefined) {
+      const fotoCheck = validaFotoProfilo(fotoProfilo);
+      if (!fotoCheck.ok) {
+        return res.status(400).json({ error: fotoCheck.error });
+      }
+      update.fotoProfilo = fotoCheck.value;
+    }
+
+    if (Object.keys(update).length === 0) {
+      return res.status(400).json({ error: 'Nessun campo valido da aggiornare' });
+    }
+
+    const utente = await Utente.findByIdAndUpdate(id, update, {
+      new: true,
+      runValidators: true,
+    }).lean();
+
+    if (!utente) {
+      return res.status(404).json({ error: 'Utente non trovato' });
+    }
+
+    res.status(200).json(utente);
+  } catch (error) {
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Errore nell’aggiornamento utente' });
+  }
+});
+
+// Gestione pulita payload troppo grandi (es. immagine base64 > 5 MB)
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({
+      error: 'Immagine troppo grande (limite massimo 5 MB).',
+    });
+  }
+  next(err);
 });
 
 module.exports = app;
