@@ -1,1 +1,1 @@
-You only have 15 days to try this app with a secure installation through GitHub Release. PS: After that, it will no longer be available.
+
